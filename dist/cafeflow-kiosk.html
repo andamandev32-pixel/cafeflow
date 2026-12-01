@@ -3142,6 +3142,11 @@ window.CFOrders = CFOrders;
  *
  * ร้านที่มีรูปถ่ายจริงใส่ product.imageUrl ได้ ภาพวาดจะกลายเป็น fallback ให้อัตโนมัติ
  *
+ * รูปตัวอย่าง (PHOTO): ภาพอาหาร/เครื่องดื่ม 13 แบบ สร้างด้วย Canva AI อยู่ที่ app/img/menu/<key>.jpg
+ *   600×600 JPG · เสิร์ฟจากเครื่องในร้านเอง จึงยังขึ้นตอนเน็ตล่ม
+ *   ลำดับภาพ: product.imageUrl → รูปตัวอย่างของคีย์ → ภาพวาด SVG (เมื่อรูปโหลดไม่ขึ้น)
+ *   ในอาร์ติแฟกต์ไม่มีไฟล์รูปให้โหลด onerror จึงพากลับไปภาพวาดเอง
+ *
  * ⚠️ ไฟล์นี้ถูกฝังในอาร์ติแฟกต์ด้วย — ห้ามอ้าง Drawer / showToast ของ DS /
  *    refreshIcons / CFAuth / localStorage / *.html โดยตรง
  */
@@ -3388,14 +3393,29 @@ const CFKioskArt = {
     ],
 
     /**
-     * เลือกภาพให้สินค้า — ลำดับ: imageUrl → artKey → ชื่อ → หมวด×แบบเสิร์ฟ → icedcup
-     * คืน { imageUrl } หรือ { key }
+     * รูปตัวอย่างต่อคีย์ภาพ (Canva AI) — path สัมพัทธ์กับหน้าใน app/
+     * คีย์ที่ไม่อยู่ในรายการนี้ใช้ภาพวาด SVG อย่างเดียว
+     */
+    PHOTO_DIR: 'img/menu/',
+    PHOTO_KEYS: ['espresso', 'latte', 'icedcup', 'frappe', 'hottea', 'icedtea', 'matcha',
+                 'soda', 'lemonade', 'choco', 'croissant', 'plate', 'cake'],
+
+    photo(key) {
+        return this.PHOTO_KEYS.includes(key) ? this.PHOTO_DIR + key + '.jpg' : '';
+    },
+
+    /**
+     * เลือกภาพให้สินค้า
+     *   คีย์ภาพวาด: artKey → ชื่อ → หมวด×แบบเสิร์ฟ → icedcup
+     *   รูป: imageUrl ของสินค้า → รูปตัวอย่างของคีย์
+     * คืน { key, imageUrl? } — key ใช้เป็นภาพวาด fallback เสมอ
      */
     resolve(product, serveType) {
-        if (!product) return { key: 'icedcup' };
-        if (product.imageUrl) return { imageUrl: product.imageUrl, key: this._byRule(product, serveType) };
-        if (product.artKey && this.KEYS.includes(product.artKey)) return { key: product.artKey };
-        return { key: this._byRule(product, serveType) };
+        const key = !product ? 'icedcup'
+            : (product.artKey && this.KEYS.includes(product.artKey)) ? product.artKey
+            : this._byRule(product, serveType);
+        const imageUrl = (product && product.imageUrl) || this.photo(key);
+        return imageUrl ? { imageUrl, key } : { key };
     },
 
     _byRule(product, serveType) {

@@ -209,12 +209,17 @@ const DisplayPage = {
             return;
         }
         const it = items[this.state.hi % items.length];
+        // ไม่มีรูปของสินค้า → ใช้รูปตัวอย่างตามคีย์ภาพ (Canva AI) แบบเดียวกับคีออสก์
+        const img = it.imageUrl
+            || (window.CFKioskArt ? CFKioskArt.resolve(it).imageUrl : '');
         box.innerHTML = `
             <div class="cfd-ad-label">เมนูแนะนำ</div>
             <div class="cfd-ad-media">
-                ${it.imageUrl
-                    ? `<img src="${this.esc(it.imageUrl)}" alt="">`
-                    : '<div class="cfd-ad-noimg">☕</div>'}
+                ${img
+                    ? `<img src="${this.esc(img)}" alt="" onerror="this.remove()">`
+                    : `<svg class="cfd-ad-noimg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M10 2v2M14 2v2M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1M6 2v2"/></svg>`}
             </div>
             <div class="cfd-ad-name">${this.esc(it.nameTh)}</div>
             ${it.nameEn ? `<div class="cfd-ad-en">${this.esc(it.nameEn)}</div>` : ''}
